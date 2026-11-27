@@ -1,159 +1,116 @@
-# Blood Chemistry Analyzer
+# LabLens AI
 
-An AI-powered blood chemistry report analysis application that provides comprehensive health interpretations with personalized lifestyle recommendations.
+LabLens AI turns laboratory report images into structured measurements and plain-language explanations. Use the Next.js dashboard to review extracted results or browse saved reports and compare measurements over time.
 
-## Features
+**Local development only.** Use synthetic reports and keep both services on loopback. Image analysis sends the uploaded image to OpenAI. Public deployment requires authentication and per-report authorization.
 
-### 🔬 Blood Chemistry Analysis
-- **Document Upload & AI Vision**: Upload images (JPG, PNG, GIF, BMP, TIFF) of blood chemistry reports
-- **AI-Powered Extraction**: Automatic extraction of test results using vision-enabled large language models
-- **Comprehensive Biomarker Tracking**: Support for lipid panels, liver function, kidney function, complete blood count, and metabolic panels
-- **Reference Range Validation**: Automatic status determination (Normal, High, Low, Critical)
-- **Trend Analysis**: Historical comparison with percentage changes and trend indicators
+![LabLens AI dashboard homepage](image/header.png)
 
-### 📊 Historical Tracking & Comparison
-- **Time-based Analysis**: Compare current results with previous tests
-- **Visual Trend Charts**: Interactive charts showing biomarker progression over time
-- **Percentage Change Tracking**: Clear indicators of improvements or deteriorations
-- **Date-stamped Progression**: Track health metrics across multiple test dates
+## What you can do
 
-### 🤖 AI-Powered Analysis
-- **Personalized Recommendations**: AI-generated lifestyle advice based on specific test results
-- **Risk Pattern Recognition**: Analysis of biomarker combinations and health patterns
-- **Action Plan Generation**: Structured recommendations categorized by difficulty:
-  - ✅ **Easy Changes**: Simple daily habits with immediate impact
-  - ⚡ **Moderate Changes**: Lifestyle modifications requiring dedication
-  - 🔥 **Hard Changes**: Significant transformations with substantial benefits
+- **Analyze an image.** Upload a JPEG, PNG, GIF, or TIFF up to 10 MB. Review extracted test names, values, units, and printed reference ranges alongside the AI explanation. Results stay in the current browser page and clear when you reload.
+- **Review saved reports.** Create synthetic reports through the FastAPI API and open them under **My Reports**. Historical charts compare measurements with the same patient key, normalized test name, and unit.
 
-### 📱 Modern User Interface
-- **Responsive Design**: Works seamlessly on desktop and mobile devices
-- **Interactive Dashboard**: Clean, intuitive interface for report management
-- **Detailed Report Views**: Comprehensive analysis with visual indicators
-- **Real-time Status Updates**: Live feedback on biomarker status and trends
+## Quick start with Docker
 
-## Tech Stack
+From the repository root, run the following with Docker Compose.
 
-- **Frontend**: Next.js 16, React 19, TypeScript
-- **Styling**: Tailwind CSS
-- **Database**: PostgreSQL with Prisma ORM
-- **AI Analysis**: OpenAI GPT-4
-- **Document Processing**: Sharp (image optimization), OpenAI vision models
-- **File Upload**: Multer for file handling
-- **Charts**: Recharts for data visualization
-- **Forms**: React Hook Form with Zod validation
-- **Icons**: Lucide React
-
-## Getting Started
-
-### Prerequisites
-- Node.js 18+ 
-- PostgreSQL database
-- OpenAI API key
-
-### Installation
-
-1. **Clone and install dependencies**:
-```bash
-npm install
+```sh
+docker compose up --build
 ```
 
-2. **Set up environment variables**:
-```bash
-cp env.example .env
+Compose starts PostgreSQL 16, applies the Alembic migrations, and starts the frontend and API. The app ports bind to loopback, and PostgreSQL is available within the Compose network.
+
+Set `OPENAI_API_KEY` in your shell or in a `.env` file at the repository root before starting Compose to enable image analysis and saved-report explanations. The dashboard, API documentation, and saved-report storage work without an AI key.
+
+| Service | Local address |
+| --- | --- |
+| Dashboard | [localhost:3000](http://localhost:3000) |
+| Interactive API docs | [localhost:8000/docs](http://localhost:8000/docs) |
+| API health check | [localhost:8000/health](http://localhost:8000/health) |
+
+## Run without Docker
+
+Use Node.js 22 or newer, Python 3.12, PostgreSQL, and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+
+### Backend
+
+In `backend/`, copy `.env.example` to `.env` and set `DATABASE_URL` to a dedicated development database using `postgresql+psycopg://`. Set `OPENAI_API_KEY` if you want to run AI analysis. The extraction and interpretation models can also be configured in this file.
+
+If you need a local PostgreSQL role and database, run these commands with an administrative role. Use the new role's password in `DATABASE_URL`.
+
+```sh
+createuser -h 127.0.0.1 -U postgres --pwprompt lablens
+createdb -h 127.0.0.1 -U postgres --owner=lablens lablens
 ```
-Edit `.env` with your database URL and OpenAI API key:
-```env
-DATABASE_URL="postgresql://username:password@localhost:5432/blood_chemistry_db"
-DIRECT_URL="postgresql://username:password@localhost:5432/blood_chemistry_db"
-OPENAI_API_KEY="your_openai_api_key_here"
+
+From `backend/`, install the locked dependencies, migrate the database, and start FastAPI. Follow the adoption steps before applying migrations to an existing Prisma database. [Database migration guide](docs/migration.md)
+
+```sh
+uv sync --locked --python 3.12
+uv run --locked alembic upgrade head
+uv run --locked uvicorn app.main:app --reload --host 127.0.0.1 --port 8000 --no-proxy-headers --no-access-log
 ```
 
-3. **Set up the database**:
-```bash
-# Generate Prisma client
-npm run db:generate
+### Frontend
 
-# Push schema to database
-npm run db:push
+From the repository root in a separate terminal, start the dashboard. The frontend defaults to `http://localhost:8000`. To use a different local API address, copy `frontend/.env.example` to `frontend/.env.local` and set `NEXT_PUBLIC_API_BASE_URL` before starting the frontend.
 
-# Seed with sample data (optional)
-npm run db:seed
-```
-
-4. **Start the development server**:
-```bash
+```sh
+cd frontend
+npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to view the application.
+## Try a synthetic report
 
-## Usage
+- **Image analysis.** With an OpenAI key configured, select the bundled image in **Analyze a report** and choose **Analyze document**. [Synthetic report image](backend/tests/fixtures/images/dated-units.png)
+- **Saved reports and trends.** In the interactive API docs, submit the synthetic JSON example to `POST /api/v1/reports`. Submit it again with a different report date and value, keeping the patient key, test name, and unit the same. Open or refresh the dashboard and select the newer report under **My Reports** to see the comparison. [Synthetic JSON example](docs/api.md#synthetic-report-example)
 
-### Adding a Blood Report
+## Tech stack
 
-#### Option 1: Upload Document (Recommended)
-1. Navigate to the main dashboard
-2. Click on "Upload" mode (default)
-3. Upload an image (JPG, PNG, GIF, BMP, TIFF) of your blood chemistry report
-4. Click "Analyze Document" - the AI will automatically extract test results
-5. View the generated report and AI analysis
+- `frontend/` uses Next.js, React, TypeScript, Zod, and Recharts.
+- `backend/` uses FastAPI, Pydantic, Pillow, and the OpenAI SDK for image extraction and explanation.
+- PostgreSQL stores saved reports. SQLAlchemy handles database access, and Alembic manages schema migrations.
 
-#### Option 2: Manual Input
-1. Navigate to the main dashboard
-2. Click on "Manual" mode
-3. Fill in the report details (date, patient name, lab name)
-4. Add biomarkers with their values, units, and reference ranges
-5. Categorize biomarkers (e.g., "Lipid Panel", "Liver Function")
-6. Submit the report
+## Checks
 
-### AI Analysis
-1. Click "Analyze" on any report
-2. The AI will generate comprehensive analysis including:
-   - Biomarker interpretation
-   - Historical trend analysis
-   - Personalized lifestyle recommendations
-   - Risk assessment and health insights
+From `frontend/`, run the same checks as CI.
 
-### Viewing Detailed Reports
-1. Click "View" on any report to see detailed analysis
-2. View biomarker cards with visual status indicators
-3. See historical trend charts for biomarkers with multiple data points
-4. Read AI-generated analysis and recommendations
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
 
-## Sample Data
+From `backend/`, run the following. Automated tests mock OpenAI. Set the disposable database URLs to include the PostgreSQL integration tests. [Test database setup](docs/migration.md#test-databases)
 
-The application includes sample data with realistic blood chemistry values across multiple test categories. Run `npm run db:seed` to populate your database with example reports showing trend analysis.
+```sh
+uv run --locked --extra test ruff check .
+uv run --locked --extra test ruff format --check .
+uv run --locked --extra test pytest -q
+```
 
-## API Endpoints
+From `backend/`, run `uv run --locked python -m app.ai.evaluate` to regenerate the three synthetic evaluation images. Add `--live` with an OpenAI key to score extraction against the known fixture values.
 
-- `GET /api/reports` - Fetch all blood reports
-- `POST /api/reports` - Create a new blood report (manual input)
-- `GET /api/reports/[id]` - Get a specific report
-- `DELETE /api/reports/[id]` - Delete a report
-- `POST /api/analyze` - Generate AI analysis for a report
-- `POST /api/upload` - Upload image files
-- `POST /api/process-document` - Prepare uploaded images for AI analysis
-- `POST /api/analyze-document` - Analyze uploaded document and create report
+## Documentation
 
-## Database Schema
-
-The application uses Prisma with PostgreSQL to store:
-- **BloodReport**: Report metadata and AI analysis
-- **Biomarker**: Individual test results with status and trend data
-- **Enums**: Status (NORMAL, HIGH, LOW, CRITICAL_HIGH, CRITICAL_LOW) and Trend (IMPROVING, DECLINING, STABLE)
+- [Architecture, data flow, and operational limits](docs/architecture.md)
+- [REST API and endpoint mapping](docs/api.md)
+- [Database adoption, verification, and rollback](docs/migration.md)
 
 ## Contributing
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
+1. Fork the repository.
+2. Create a feature branch.
+3. Make your changes and run the checks for the affected application.
+4. Submit a pull request.
 
 ## License
 
 This project is licensed under the MIT License.
 
-## Disclaimer
+## Medical disclaimer
 
-⚠️ **Medical Disclaimer**: This application is for informational purposes only and does not provide medical advice, diagnosis, or treatment. Always consult with qualified healthcare professionals for medical decisions.
+LabLens AI is for informational use. Consult a qualified healthcare professional for medical decisions.

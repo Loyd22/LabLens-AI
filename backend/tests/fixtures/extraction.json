@@ -1,0 +1,24 @@
+{
+  "biomarkers": [
+    {
+      "name": "Synthetic Marker A",
+      "value": 12.4,
+      "unit": "mg/dL",
+      "referenceMin": 0,
+      "referenceMax": 10,
+      "category": "Synthetic panel"
+    },
+    {
+      "name": "Synthetic Marker B",
+      "value": null,
+      "unit": null,
+      "referenceMin": null,
+      "referenceMax": null,
+      "category": null
+    }
+  ],
+  "reportDate": null,
+  "labName": null,
+  "patientName": null,
+  "rawText": "FICTIONAL LAB TEST. Synthetic Marker A 12.4 mg/dL. Synthetic Marker B illegible."
+}

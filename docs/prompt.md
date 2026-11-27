@@ -1,4 +1,6 @@
-# Blood Chemistry Report Analysis - AI Prompt
+# Blood Chemistry Report Analysis - Historical Prompt Brief
+
+Current prompts and responsibility boundaries are described in the [architecture documentation](architecture.md).
 
 Analyze the provided blood chemistry report and generate a comprehensive health interpretation with the following features:
 

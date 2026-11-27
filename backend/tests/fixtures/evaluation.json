@@ -1,0 +1,29 @@
+[
+  {
+    "file": "missing-fields.png",
+    "lines": ["SYNTHETIC LAB REPORT", "Marker Alpha 12.4 mg/dL (0 - 10)", "Marker Beta [illegible]"],
+    "date": null,
+    "markers": [
+      {"name": "Marker Alpha", "value": 12.4, "unit": "mg/dL"},
+      {"name": "Marker Beta", "value": null, "unit": null}
+    ]
+  },
+  {
+    "file": "dated-units.png",
+    "lines": ["SYNTHETIC LAB REPORT", "Report date: 2025-04-12", "Marker Gamma 5.02 mmol/L (4.0 - 5.50)", "Marker Delta 0.0 umol/L"],
+    "date": "2025-04-12",
+    "markers": [
+      {"name": "Marker Gamma", "value": 5.02, "unit": "mmol/L"},
+      {"name": "Marker Delta", "value": 0, "unit": "umol/L"}
+    ]
+  },
+  {
+    "file": "qualitative.png",
+    "lines": ["SYNTHETIC LAB REPORT", "Report date: 2025-05-17", "Marker Epsilon <1.0 mg/L", "Marker Zeta 17 U/L"],
+    "date": "2025-05-17",
+    "markers": [
+      {"name": "Marker Epsilon", "value": null, "unit": "mg/L"},
+      {"name": "Marker Zeta", "value": 17, "unit": "U/L"}
+    ]
+  }
+]
